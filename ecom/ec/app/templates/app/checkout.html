@@ -1,0 +1,124 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Checkout{% endblock title %}
+
+{% block main-content %}
+
+{% if messages %}
+  {% for msg in messages %}
+    <div class="alert alert-danger" role="alert">
+      {{ msg }}
+    </div>
+  {% endfor %}
+{% endif %}
+
+<div class="row mt-5" style="margin-left: 30px;">
+  <!-- Left Column -->
+  <div class="col-sm-6">
+    <h4 style="color: brown; font-family: cursive;">Order Summary</h4>
+    <hr>
+
+    {% if is_buy_now %}
+      <!-- Buy Now single product -->
+      <div class="card mb-2">
+        <div class="card-body">
+          <h5>Product: {{ product.title }}</h5>
+          <p>Quantity: {{ quantity }}</p>
+          <p class="fw-bold">Price: ₹{{ product.price }}</p>
+        </div>
+      </div>
+    {% else %}
+      <!-- Normal Cart Checkout -->
+      {% for item in cart_items %}
+        <div class="card mb-2">
+          <div class="card-body">
+            <h5>Product: {{ item.product.title }}</h5>
+            <p>Quantity: {{ item.quantity }}</p>
+            <p class="fw-bold">Price: ₹{{ item.product.price }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <p class="fw-bold" style="margin-left: 20px;">Total Cost + ₹40 = ₹{{ total_amount }}</p>
+    <small>
+      Terms and Conditions: Lorem ipsum dolor sit amet consectetur adipisicing elit.
+    </small>
+  </div>
+
+  <!-- Right Column -->
+  <div class="col-sm-4 offset-sm-1">
+    <h4>Select Shipping Address</h4>
+    <hr>
+
+    <form method="post" id="myform">
+      {% csrf_token %}
+      {% for ad in add %}
+        <div class="card mb-3">
+          <div class="card-body">
+            <h5>{{ ad.name }}</h5>
+            <p>Mobile: {{ ad.mobile }}</p>
+            <p>{{ ad.locality }} {{ ad.city }} {{ ad.state }} - {{ ad.pincode }}</p>
+            <div class="form-check mt-2">
+              <input class="form-check-input" type="radio" name="custid" id="custadd{{ forloop.counter }}" value="{{ ad.id }}" {% if forloop.first %}checked{% endif %}>
+              <label class="form-check-label fw-bold" for="custadd{{ forloop.counter }}">
+                Use this address
+              </label>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+
+      <div class="form-group mt-3">
+        <label for="totamount" class="form-label">Total Amount</label>
+        <input type="number" class="form-control" name="totamount" value="{{ total_amount }}" readonly>
+      </div>
+
+      <div class="text-end mb-5">
+        <button id="rzp-button1" type="submit" class="btn btn-warning mt-3 px-5 fw-bold">Pay Now</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock main-content %}
+
+{% block payment-gateway %}
+<!-- Load Razorpay Checkout Script -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+var options = {
+    "key": "{{ RAZOR_KEY_ID }}",  // Razorpay Public Key
+    "amount": "{{ razorpayamount }}",  // Amount in paise
+    "currency": "INR",
+    "name": "My Shop",
+    "description": "Purchase Product",
+    "order_id": "{{ order_id }}",  // Razorpay Order ID
+
+    "handler": function (response) {
+        // On Payment Success
+        var form = document.getElementById("myform");
+        var custId = form.elements['custid'].value;
+
+        // Redirect to Payment Done
+        window.location.href = `/paymentdone?order_id=${response.razorpay_order_id}&payment_id=${response.razorpay_payment_id}&cust_id=${custId}`;
+    },
+
+    "theme": {
+        "color": "#3399cc"
+    }
+};
+
+var rzp1 = new Razorpay(options);
+
+rzp1.on('payment.failed', function (response) {
+    alert("Payment Failed: " + response.error.description);
+});
+
+document.getElementById('rzp-button1').onclick = function (e) {
+    rzp1.open();
+    e.preventDefault();
+}
+</script>
+{% endblock payment-gateway %}

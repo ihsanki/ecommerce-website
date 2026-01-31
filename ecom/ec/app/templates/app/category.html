@@ -1,0 +1,45 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}category{% endblock title %}
+
+{% block main-content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-sm-3">
+            <div class="list-group">
+                {% for val in title %}
+                <a href="{% url 'category-title' val.title %}" class="list-group-item list-group-item-action">
+
+                    {{ val.title }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="col-sm-9">
+            <div class="row g-4"> 
+                {% for prod in product %}
+                <div class="col-md-4 text-center">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <a href="{% url 'product-detail' prod.id %}" class="btn p-0">
+                            <img src="{{ prod.product_image.url }}" 
+                            class="card-img-top" style="height: 200px; object-fit: contain;" />
+                            <div class="card-body">
+                                <h6 class="fw-bold mb-2">{{ prod.title }}</h6>
+                                <div class="fw-bold text-danger">
+                                    Rs. {{ prod.price }}/-
+                                    <small class="fw-light text-decoration-line-through">
+                                        {{ prod.selling_price }}
+                                    </small>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock main-content %}

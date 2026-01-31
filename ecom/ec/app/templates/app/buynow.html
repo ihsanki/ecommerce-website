@@ -1,0 +1,67 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Buy Now{% endblock title %}
+
+{% block main-content %}
+<div class="container my-5">
+    <div class="row">
+
+        <div class="col-md-5">
+            <img src="{{ product.product_image.url }}" alt="{{ product.title }}" class="img-fluid w-100" style="max-height: 400px; object-fit: contain;">
+        </div>
+
+        <div class="col-md-7">
+            <h2 class="mb-3">{{ product.title }}</h2>
+            <h4 class="mb-3">Price: Rs. {{ product.price }}/-</h4>
+
+            <div class="d-flex align-items-center mb-4">
+                <button class="btn btn-outline-secondary me-2" id="minus-btn">-</button>
+                <input type="text" id="quantity" value="1" readonly class="form-control text-center" style="width: 60px;">
+                <button class="btn btn-outline-secondary ms-2" id="plus-btn">+</button>
+            </div>
+
+            <h5>Total: Rs. <span id="total-price">{{ product.price }}</span>/-</h5>
+
+            <div class="mt-4 d-flex gap-3">
+                <a href="{% url 'home' %}" class="btn btn-secondary px-4 py-2">Continue Shopping</a>
+
+                <form action="{% url 'checkout-buy-now' %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="prod_id" value="{{ product.id }}">
+                    <input type="hidden" name="quantity" id="form-quantity" value="1">
+                    <button type="submit" class="btn btn-success px-4 py-2">Continue to Payment</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const price = parseFloat('{{ product.price|floatformat:2 }}');
+        let quantity = 1;
+
+        document.getElementById('plus-btn').addEventListener('click', function () {
+            if (quantity < 10) {
+                quantity++;
+                updateQuantity();
+            }
+        });
+
+        document.getElementById('minus-btn').addEventListener('click', function () {
+            if (quantity > 1) {
+                quantity--;
+                updateQuantity();
+            }
+        });
+
+        function updateQuantity() {
+            document.getElementById('quantity').value = quantity;
+            document.getElementById('total-price').innerText = (price * quantity).toFixed(2);
+            document.getElementById('form-quantity').value = quantity;
+        }
+    });
+</script>
+
+{% endblock main-content %}

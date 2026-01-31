@@ -1,0 +1,592 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Update Address{% endblock title %}
+
+{% block main-content %}
+<div class="container my-5">
+    <h3 class="mb-4">Update Address</h3>
+    <div class="row">
+        <div class="col-sm-6 offset-sm-3">
+            <form method="post">
+                {% csrf_token %}
+                {% for fm in form %}
+                    <div class="mb-3">
+                        {{ fm.label_tag }} 
+                        {{ fm }}
+                        <small class="text-danger">{{ fm.errors|striptags }}</small>
+                    </div>
+                {% endfor %}
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">Update</button>
+                    <a href="{% url 'address' %}" class="btn btn-danger">Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock main-content %}
+
+
+
+
+
+
+
+
+def add_to_cart(request):
+    user = request.user
+    product_id = request.GET.get('prod_id')
+
+    if not product_id:
+        # Redirect if prod_id is empty
+        return redirect('/cart')
+
+    try:
+        product = Product.objects.get(id=product_id)
+    except Product.DoesNotExist:
+        return redirect('/cart')
+
+    Cart(user=user, product=product).save()
+    return redirect('/cart')
+
+
+
+
+
+    $('#slider1, #slider2, #slider3').owlCarousel({
+    loop: true,
+    margin: 20,
+    responsiveClass: true,
+    responsive: {
+        0: {
+            items: 2,
+            nav: false,
+            autoplay: true,
+        },
+        600: {
+            items: 4,
+            nav: true,
+            autoplay: true,
+        },
+        1000: {
+            items: 6,
+            nav: true,
+            loop: true,
+            autoplay: true,
+        }
+    }
+})
+
+$('.plus-cart').click(function(){
+    
+    var id=$(this).attr("pid").toString();
+    var eml=this.parentNode.children[2] 
+    console.log("pid = ",id)
+    $.ajax({
+        type:"GET",
+        url:"/pluscart",
+        data:{
+            prod_id:id
+        },
+        success:function(data){
+            console.log("data = ",data);
+            eml.innerText=data.quantity 
+            document.getElementById("amount").innerText=data.amount 
+            document.getElementById("totalamount").innerText=data.totalamount
+        }
+    })
+})
+
+$('.minus-cart').click(function(){
+    var id=$(this).attr("pid").toString();
+    var eml=this.parentNode.children[2] 
+    $.ajax({
+        type:"GET",
+        url:"/minuscart",
+        data:{
+            prod_id:id
+        },
+        success:function(data){
+            eml.innerText=data.quantity 
+            document.getElementById("amount").innerText=data.amount 
+            document.getElementById("totalamount").innerText=data.totalamount
+        }
+    })
+})
+
+
+$('.remove-cart').click(function(){
+    var id=$(this).attr("pid").toString();
+    var eml=this
+    $.ajax({
+        type:"GET",
+        url:"/removecart",
+        data:{
+            prod_id:id
+        },
+        success:function(data){
+            document.getElementById("amount").innerText=data.amount 
+            document.getElementById("totalamount").innerText=data.totalamount
+            eml.parentNode.parentNode.parentNode.parentNode.remove() 
+        }
+    })
+})
+
+
+$('.plus-wishlist').click(function(){
+    var id=$(this).attr("pid").toString();
+    $.ajax({
+        type:"GET",
+        url:"/pluswishlist",
+        data:{
+            prod_id:id
+        },
+        success:function(data){
+            //alert(data.message)
+            window.location.href = `http://localhost:8000/product-detail/${id}`
+        }
+    })
+})
+
+
+$('.minus-wishlist').click(function(){
+    var id=$(this).attr("pid").toString();
+    $.ajax({
+        type:"GET",
+        url:"/minuswishlist",
+        data:{
+            prod_id:id
+        },
+        success:function(data){
+            window.location.href = `http://localhost:8000/product-detail/${id}`
+        }
+    })
+})
+
+
+
+
+
+def plus_cart(request):
+    if request.method == 'GET':
+        prod_id = request.GET.get('prod_id')
+        c = Cart.objects.get(Q(product=prod_id) & Q(user=request.user))
+        c.quantity += 1
+        c.save()
+        amount = 0
+        cart_product = Cart.objects.filter(user=request.user)
+        for p in cart_product:
+            value = p.quantity * p.product.price
+            amount += value
+        data = {
+            'quantity': c.quantity,
+            'amount': amount,
+            'totalamount': amount + 40
+        }
+        return JsonResponse(data)
+
+
+
+
+
+
+
+
+
+        {% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Checkoutk{% endblock title %}
+{% block main-content %}
+{% if messages %}
+    {% for msg in messages %}
+    <div class="alert alert-danger" role="alert">
+        {{ msg }}
+    </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row mt-5">
+    <div class="col-sm-6">
+        <h4>Order Summary</h4>
+        <hr>
+        {% for item in cart_items %}
+        <div class="card mb-2">
+            <div class="card-body">
+                <h5>Product: {{ item.product.title }}</h5>
+                <p>Quantity: {{ item.quantity }}</p>
+                <p class="fw-bold">Price: {{ item.product.discounted_price }}</p>
+            </div>
+        </div>
+        {% endfor %}
+        <p class="fw-bold">Total Cost + Rs. 40 = {{ totalamount }}</p>
+        <small>
+            Terms and Conditions: Lorem ipsum dolor sit amet consectetur adipisicing elit. Mollitia, ullam saepe! 
+            Iure optio repellat dolor velit, minus rem. Facilis cumque neque numquam laboriosam, accusantium 
+            adipisci nisi nihil in et quis?
+        </small>
+    </div>
+
+    <div class="col-sm-4 offset-sm-1">
+        <h4>Select Shipping Address</h4>
+        <hr>
+        <form method="post" id="myform">
+            {% csrf_token %}
+            {% for ad in add %}
+            <div class="card">
+                <div class="card-body">
+                    <h5>{{ ad.name }}</h5>
+                    <p>Mobile: {{ ad.mobile }}</p>
+                    <p>{{ ad.locality }} {{ ad.city }} {{ ad.state }} - {{ ad.pincode }}</p>
+                </div>
+                <div class="form-check mt-2 mb-5">
+                    <input class="form-check-input" type="radio" name="custid" id="custadd{{ forloop.counter }}"
+                        value="{{ ad.id }}">
+                    <label class="form-check-label fw-bold" for="custadd{{ forloop.counter }}">
+                        Address : {{ forloop.counter }}
+                    </label>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="form-check mb-3">
+                <label for="totamount" class="form-label">Total Amount</label>
+                <input type="number" class="form-control" name="totamount" value="{{ totalamount }}" readonly>
+            </div>
+            <div class="text-end">
+                <button type="submit" class="btn btn-warning mt-3 px-5 fw-bold">Continue</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock main-content %}
+
+
+
+
+
+
+
+
+
+
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Checkoutk{% endblock title %}
+{% block main-content %}
+{% if messages %}
+    {% for msg in messages %}
+    <div class="alert alert-danger" role="alert">
+        {{ msg }}
+    </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row mt-S" style="margin-left: 30px ;">
+    <div class="col-sm-6">
+        <h4 style="color: brown; font-family: cursive; font-family: cursive;">Order Summary</h4>
+        <hr>
+        {% for item in cart_items %}
+        <div class="card mb-2">
+            <div class="card-body">
+                <h5>Product: {{ item.product.title }}</h5>
+                <p>Quantity: {{ item.quantity }}</p>
+                <p class="fw-bold">Price: {{ item.product.discounted_price }}</p>
+            </div>
+        </div>
+        {% endfor %}
+        <p class="fw-bold" style="margin-left: 20px;">Total Cost + Rs. 40 = {{ total_amount }}</p>
+        <small >
+            Terms and Conditions: Lorem ipsum dolor sit amet consectetur adipisicing elit. Mollitia, ullam saepe! 
+            Iure optio repellat dolor velit, minus rem. Facilis cumque neque numquam laboriosam, accusantium 
+            adipisci nisi nihil in et quis?
+        </small>
+    </div>
+
+    <div class="col-sm-4 offset-sm-1">
+        <h4>Select Shipping Address</h4>
+        <hr>
+        <form method="post" id="myform">
+            {% csrf_token %}
+            {% for ad in add %}
+            <div class="card">
+                <div class="card-body">
+                    <h5>{{ ad.name }}</h5>
+                    <p>Mobile: {{ ad.mobile }}</p>
+                    <p>{{ ad.locality }} {{ ad.city }} {{ ad.state }} - {{ ad.pincode }}</p>
+                </div>
+                <div class="form-check mt-2 mb-5">
+                    <input class="form-check-input" type="radio" name="custid" id="custadd{{ forloop.counter }}"
+                        value="{{ ad.id }}">
+                    <label class="form-check-label fw-bold" for="custadd{{ forloop.counter }}">
+                        Address : {{ forloop.counter }}
+                    </label>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="form-check mb-3">
+                <label for="totamount" class="form-label">Total Amount</label>
+                <input type="number" class="form-control" name="totamount" value="{{ total_amount }}" readonly>
+            </div>
+            <div class="text-end">
+                <button type="submit" class="btn btn-warning mt-3 px-5 fw-bold">Continue</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock main-content %}
+
+
+
+from django.shortcuts import render, redirect
+from django.views import View
+import razorpay
+from django.db.models import Count
+from .forms import CustomerProfileForm, CustomerRegistrationForm
+from django.contrib import messages
+from .models import Cart, Customer, Product, Payment, OrderPlaced
+from django.db.models import Q
+from django.http import JsonResponse
+from django.conf import settings
+
+def home(request):
+    return render(request, 'app/home.html')
+
+def about(request):
+    totalitem = 0
+    if request.user.is_authenticated:
+        totalitem = len(Cart.objects.filter(user=request.user))
+    return render(request, 'app/about.html', locals())
+
+def contact(request):
+    totalitem = 0
+    if request.user.is_authenticated:
+        totalitem = len(Cart.objects.filter(user=request.user))
+    return render(request, 'app/contact.html', locals())
+
+class CategoryView(View):
+    def get(self, request, val):
+        totalitem = 0
+        if request.user.is_authenticated:
+            totalitem = len(Cart.objects.filter(user=request.user))
+        product = Product.objects.filter(category=val)
+        title = Product.objects.filter(category=val).values('title')
+        return render(request, 'app/category.html', locals())
+
+class CategoryTitle(View):
+    def get(self, request, val):
+        totalitem = 0
+        if request.user.is_authenticated:
+            totalitem = len(Cart.objects.filter(user=request.user))
+        product = Product.objects.filter(title=val)
+        title = Product.objects.filter(category=product[0].category).values('title')
+        return render(request, 'app/category.html', locals())
+
+class ProductDetail(View):
+    def get(self, request, pk):
+        totalitem = 0
+        if request.user.is_authenticated:
+            totalitem = len(Cart.objects.filter(user=request.user))
+        product = Product.objects.get(pk=pk)
+        return render(request, 'app/productDetail.html', locals())
+
+class CustomerRegistrationView(View):
+    def get(self, request):
+        totalitem = 0
+        if request.user.is_authenticated:
+            totalitem = len(Cart.objects.filter(user=request.user))
+        form = CustomerRegistrationForm()
+        return render(request, 'app/customerregistration.html', locals())
+
+    def post(self, request):
+        totalitem = 0
+        if request.user.is_authenticated:
+            totalitem = len(Cart.objects.filter(user=request.user))
+        form = CustomerRegistrationForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Congratulations! User registered successfully')
+        else:
+            messages.warning(request, 'Invalid input data')
+        return render(request, 'app/customerregistration.html', locals())
+
+class ProfileView(View):
+    def get(self, request):
+        totalitem = 0
+        if request.user.is_authenticated:
+            totalitem = len(Cart.objects.filter(user=request.user))
+        form = CustomerProfileForm()
+        return render(request, 'app/profile.html', locals())
+
+    def post(self, request):
+        totalitem = 0
+        if request.user.is_authenticated:
+            totalitem = len(Cart.objects.filter(user=request.user))
+        form = CustomerProfileForm(request.POST)
+        if form.is_valid():
+            user = request.user
+            name = form.cleaned_data['name']
+            locality = form.cleaned_data['locality']
+            city = form.cleaned_data['city']
+            mobile = form.cleaned_data['mobile']
+            state = form.cleaned_data['state']
+            zipcode = form.cleaned_data['zipcode']
+            reg = Customer(user=user, name=name, locality=locality, city=city, mobile=mobile, state=state, zipcode=zipcode)
+            reg.save()
+            messages.success(request, 'Congratulations! Profile Saved Successfully')
+        else:
+            messages.warning(request, 'Invalid Input Data')
+        return render(request, 'app/profile.html', locals())
+
+def address(request):
+    totalitem = 0
+    if request.user.is_authenticated:
+        totalitem = len(Cart.objects.filter(user=request.user))
+    add = Customer.objects.filter(user=request.user)
+    return render(request, 'app/address.html', locals())
+
+class updateAddress(View):
+    def get(self, request, pk):
+        add = Customer.objects.get(pk=pk)
+        form = CustomerProfileForm(instance=add)
+        return render(request, 'app/updateAddress.html', locals())
+
+    def post(self, request, pk):
+        form = CustomerProfileForm(request.POST)
+        if form.is_valid():
+            add = Customer.objects.get(pk=pk)
+            add.name = form.cleaned_data['name']
+            add.locality = form.cleaned_data['locality']
+            add.city = form.cleaned_data['city']
+            add.mobile = form.cleaned_data['mobile']
+            add.state = form.cleaned_data['state']
+            add.zipcode = form.cleaned_data['zipcode']
+            add.save()
+            messages.success(request, 'Congratulations! Profile Updated Successfully')
+        else:
+            messages.warning(request, "Invalid Data Input")
+        return redirect("address")
+
+def add_to_cart(request):
+    user = request.user
+    product_id = request.GET.get('prod_id')
+    product = Product.objects.get(id=product_id)
+    Cart(user=user, product=product).save()
+    return redirect("/cart")
+
+def show_cart(request):
+    user = request.user
+    cart = Cart.objects.filter(user=user)
+    amount = 0
+    for p in cart:
+        value = p.quantity * p.product.price
+        amount = amount + value
+    totalamount = amount + 40
+    return render(request, 'app/addtocart.html', locals())
+
+class CheckoutView(View):
+    def get(self, request):
+        user = request.user
+        add = Customer.objects.filter(user=user)
+        cart_items = Cart.objects.filter(user=user)
+        famount = 0
+        for p in cart_items:
+            value = p.quantity * p.product.price
+            famount = famount + value
+        totalamount = famount + 40
+        razoramount = int(totalamount * 100)
+
+        client = razorpay.Client(auth=(settings.RAZOR_KEY_ID, settings.RAZOR_KEY_SECRET))
+        data = {"amount": razoramount, "currency": "INR", "receipt": "order_rcptid_11", "payment_capture": 1}
+        payment_response = client.order.create(data=data)
+
+        order_id = payment_response['id']
+        order_status = payment_response['status']
+        if order_status == 'created':
+            payment = Payment(
+                user=user,
+                amount=totalamount,
+                razorpay_order_id=order_id,
+                razorpay_payment_status=order_status
+            )
+            payment.save()
+
+        return render(request, 'app/checkout.html', locals())
+
+    def post(self, request):
+        user = request.user
+        custid = request.POST.get('custid')
+        customer = Customer.objects.get(id=custid)
+        cart = Cart.objects.filter(user=user)
+        for c in cart:
+            OrderPlaced(
+                user=user,
+                customer=customer,
+                product=c.product,
+                quantity=c.quantity
+            ).save()
+            c.delete()
+        return redirect("orders")
+
+def orders(request):
+    order_placed = OrderPlaced.objects.filter(user=request.user)
+    return render(request, 'app/orders.html', locals())
+
+def plus_cart(request):
+    if request.method == 'GET':
+        prod_id = request.GET['prod_id']
+        c = Cart.objects.get(Q(product=prod_id) & Q(user=request.user))
+        c.quantity += 1
+        c.save()
+        user = request.user
+        cart = Cart.objects.filter(user=user)
+        amount = 0
+        for p in cart:
+            value = p.quantity * p.product.price
+            amount = amount + value
+        data = {
+            'quantity': c.quantity,
+            'amount': amount,
+            'totalamount': amount + 40
+        }
+        return JsonResponse(data)
+
+def minus_cart(request):
+    if request.method == 'GET':
+        prod_id = request.GET['prod_id']
+        c = Cart.objects.get(Q(product=prod_id) & Q(user=request.user))
+        c.quantity -= 1
+        c.save()
+        user = request.user
+        cart = Cart.objects.filter(user=user)
+        amount = 0
+        for p in cart:
+            value = p.quantity * p.product.price
+            amount = amount + value
+        data = {
+            'quantity': c.quantity,
+            'amount': amount,
+            'totalamount': amount + 40
+        }
+        return JsonResponse(data)
+
+def remove_cart(request):
+    if request.method == 'GET':
+        prod_id = request.GET['prod_id']
+        c = Cart.objects.get(Q(product=prod_id) & Q(user=request.user))
+        c.delete()
+        user = request.user
+        cart = Cart.objects.filter(user=user)
+        amount = 0
+        for p in cart:
+            value = p.quantity * p.product.price
+            amount = amount + value
+        data = {
+            'amount': amount,
+            'totalamount': amount + 40
+        }
+        return JsonResponse(data)
+
+        totalitem=0
+    if request.user.is_authenticated:
+        totalitem=len(Cart.objects.filter(user=request.user))

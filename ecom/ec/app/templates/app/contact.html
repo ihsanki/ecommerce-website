@@ -1,0 +1,32 @@
+{% extends 'app/base.html'%}
+{% load static %}
+{% block title%}About{% endblock title %}
+{% block banner-slider %}
+<div id="carouselExampleSlidesOnly" class="carousel slide" data-bs-ride="carousel">
+  <div class="carousel-inner">
+    <div class="carousel-item active">
+      <img src="{% static 'app/images/banner/veg1.jpg' %}" class="d-block w-100" alt="...">
+    </div>
+    <div class="carousel-item">
+      <img src="{% static 'app/images/banner/veg2.jpg' %}" class="d-block w-100" alt="...">
+    </div>
+    <div class="carousel-item">
+      <img src="{% static 'app/images/banner/veg3.jpg' %}" class="d-block w-100" alt="...">
+    </div>
+  </div>
+</div>
+{% endblock banner-slider %}
+{% block main-content %}
+
+<div class="container mt-3 ">
+    <br>
+    <h2 class="text-center">Contact us</h2>
+    <hr>
+    <div class="mamu">
+        <p class="fs-4 text-center">Adress : kavunghal house athipotta,pallakkad,kerala,india</p>
+        
+        <p class="fs-4 text-center">Email :sunimon@email.com</p>
+        
+        <p class="fs-4 text-center">mobile no :3430906767 </p>
+        
+{% endblock main-content%}
